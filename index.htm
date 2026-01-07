@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>স্মার্ট ওজন ক্যালকুলেটর</title>
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22স্মার্ট%20ওজন%20ক্যালকুলেটর%22,%22short_name%22:%22ওজন%20ক্যাল%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23000000%22,%22theme_color%22:%22%2310b981%22,%22icons%22:[{%22src%22:%22https://via.placeholder.com/192x192.png?text=%E0%A6%93%E0%A6%9C%E0%A6%A8%22,%22sizes%22:%22192x192%22,%22type%22:%22image/png%22}]}">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #000; overflow: hidden; height: 100vh; width: 100vw; }
+        
+        .app-container { 
+            max-width: 448px; 
+            margin: 0 auto; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            background: #fff; 
+            position: relative;
+            touch-action: manipulation;
+        }
+        
+        .display-area { 
+            background: #000000; 
+            color: #ffffff; 
+            padding: 15px; 
+            height: 220px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: flex-end; 
+            position: relative; 
+            flex-shrink: 0;
+        }
+
+        #expression { 
+            text-align: right; 
+            color: #64748b; 
+            font-family: monospace; 
+            font-size: 14px; 
+            height: 20px; 
+            margin-bottom: 2px; 
+            overflow: hidden;
+        }
+        
+        #displayText { 
+            text-align: right; 
+            width: 100%; 
+            color: #fff; 
+            font-weight: bold; 
+            font-family: monospace; 
+            font-size: 2.8rem;
+            overflow-x: auto;
+            white-space: nowrap;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .live-result { 
+            margin-top: 10px; 
+            border-top: 1px solid rgba(255,255,255,0.1); 
+            padding-top: 10px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            min-height: 60px;
+        }
+
+        .label { font-size: 10px; color: #10b981; font-weight: bold; text-transform: uppercase; margin-bottom: 2px; }
+        .net-value { font-size: 2.2rem; font-weight: 900; line-height: 1; display: flex; align-items: baseline; gap: 4px; }
+        .kg-unit { font-size: 0.9rem; font-weight: bold; color: #10b981; }
+
+        .tabs { display: flex; background: #f8fafc; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; height: 50px; }
+        .tab-btn { 
+            flex: 1; 
+            padding: 0; 
+            border: none; 
+            background: transparent; 
+            font-size: 13px; 
+            font-weight: 900; 
+            color: #94a3b8; 
+            cursor: pointer; 
+            border-bottom: 3px solid transparent; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tab-btn.active { border-bottom-color: #10b981; color: #000; }
+
+        .content-area { 
+            flex-grow: 1; 
+            padding: 10px; 
+            overflow: hidden; 
+            background: #fff; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        
+        .view { display: none; flex-direction: column; height: 100%; width: 100%; }
+        .view.active { display: flex; }
+
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex-grow: 1; padding-bottom: 5px; }
+        .calc-key { 
+            border: 1px solid #f1f5f9; 
+            border-radius: 12px; 
+            font-size: 22px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            background: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            color: #1e293b;
+            touch-action: manipulation;
+        }
+        .calc-key:active { background-color: #f1f5f9; transform: scale(0.98); }
+        .key-op { background: #f8fafc; color: #64748b; }
+        .key-clear { grid-column: span 2; background: #fff1f2; color: #e11d48; }
+        .key-equal { grid-column: span 2; background: #000; color: white; }
+
+        .list-container { display: flex; flex-direction: column; height: 100%; width: 100%; }
+        .add-form { background: #f8fafc; padding: 10px; border-radius: 12px; margin-bottom: 10px; border: 1px dashed #cbd5e1; flex-shrink: 0; }
+        .form-row { display: flex; gap: 6px; }
+        .form-input { flex: 1; min-width: 0; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 8px; outline: none; font-size: 13px; }
+        .add-btn { background: #10b981; color: white; border: none; padding: 0 15px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        
+        .search-area { margin-bottom: 10px; flex-shrink: 0; }
+        .search-box { width: 100%; padding: 10px; border-radius: 8px; background: #f1f5f9; border: none; font-size: 13px; outline: none; }
+        
+        .driver-scroll { flex-grow: 1; overflow-y: auto; padding-bottom: 10px; }
+        .driver-card { 
+            padding: 12px 14px; 
+            border-radius: 10px; 
+            background: white; 
+            border: 1px solid #f1f5f9; 
+            margin-bottom: 6px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .driver-card.active { border-left: 5px solid #10b981; background: #f0fdf4; }
+        .driver-card .name { font-weight: bold; font-size: 16px; color: #1e293b; pointer-events: none; }
+        .driver-card .weight { font-weight: 800; color: #10b981; font-size: 17px; pointer-events: none; }
+
+        .status-bar { background: #0f172a; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; color: #64748b; font-size: 11px; font-weight: 900; text-transform: uppercase; flex-shrink: 0; }
+        #statName { color: #10b981; }
+
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+            background: rgba(0,0,0,0.8); display: none; 
+            justify-content: center; align-items: center; z-index: 10000; padding: 20px;
+        }
+        .modal-content { 
+            background: #fff; padding: 25px; border-radius: 20px; 
+            width: 100%; max-width: 320px; text-align: center; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-actions { display: flex; gap: 12px; margin-top: 20px; }
+        .modal-btn { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; }
+
+        #toast { 
+            position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); 
+            background: rgba(0,0,0,0.9); color: #fff; padding: 10px 20px; border-radius: 25px; 
+            font-size: 13px; font-weight: bold; z-index: 9999; pointer-events: none;
+            opacity: 0; transition: opacity 0.3s; text-align: center; min-width: 220px;
+        }
+
+        /* লুকানো ইনপুট — কীবোর্ড বন্ধ রাখার জন্য */
+        #hiddenInput {
+            position: absolute;
+            left: -9999px;
+            opacity: 0;
+            height: 1px;
+            width: 1px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- লুকানো ইনপুট — বাটন কাজ করার জন্য দরকার -->
+    <input type="text" id="hiddenInput" readonly inputmode="none" autocomplete="off">
+
+    <div class="display-area">
+        <div id="expression"></div>
+        <div id="displayText">0</div>
+        <div class="live-result">
+            <div>
+                <p class="label">নিট ওজন (Net)</p>
+                <div class="net-value"><span id="netKg">0</span><span class="kg-unit">কেজি</span></div>
+            </div>
+            <div style="background: rgba(16,185,129,0.1); padding: 8px; border-radius: 10px;">
+                <svg width="24" height="24" style="color: #10b981;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path></svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button id="tabCalc" onclick="showView('calc')" class="tab-btn active">ক্যালকুলেটর</button>
+        <button id="tabList" onclick="showView('list')" class="tab-btn">ড্রাইভার লিস্ট</button>
+    </div>
+
+    <div class="content-area">
+        <div id="calcView" class="view active">
+            <div class="calc-grid">
+                <button onclick="clearAll()" class="calc-key key-clear">C</button>
+                <button onclick="backspace()" class="calc-key key-op">⌫</button>
+                <button onclick="addOp('/')" class="calc-key key-op">÷</button>
+                
+                <button onclick="addVal('7')" class="calc-key">7</button>
+                <button onclick="addVal('8')" class="calc-key">8</button>
+                <button onclick="addVal('9')" class="calc-key">9</button>
+                <button onclick="addOp('*')" class="calc-key key-op">×</button>
+                
+                <button onclick="addVal('4')" class="calc-key">4</button>
+                <button onclick="addVal('5')" class="calc-key">5</button>
+                <button onclick="addVal('6')" class="calc-key">6</button>
+                <button onclick="addOp('-')" class="calc-key key-op">−</button>
+                
+                <button onclick="addVal('1')" class="calc-key">1</button>
+                <button onclick="addVal('2')" class="calc-key">2</button>
+                <button onclick="addVal('3')" class="calc-key">3</button>
+                <button onclick="addOp('+')" class="calc-key key-op">+</button>
+                
+                <button onclick="addVal('0')" class="calc-key">0</button>
+                <button onclick="addVal('.')" class="calc-key">.</button>
+                <button onclick="execute()" class="calc-key key-equal">=</button>
+            </div>
+        </div>
+
+        <div id="listView" class="view">
+            <div class="list-container">
+                <div class="add-form">
+                    <p class="label" style="margin-bottom: 6px;">নতুন ড্রাইভার যোগ করুন</p>
+                    <div class="form-row">
+                        <input type="text" id="newName" placeholder="নাম" class="form-input">
+                        <input type="number" id="newWeight" placeholder="ওজন" class="form-input">
+                        <button onclick="addNewDriver()" class="add-btn">যোগ</button>
+                    </div>
+                </div>
+                <div class="search-area">
+                    <input type="text" id="search" placeholder="খুঁজুন..." class="search-box" oninput="filterDrivers()">
+                </div>
+                <div id="driverScroll" class="driver-scroll"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div style="display: flex; align-items: center;">
+            <div id="statusPulse" style="width: 5px; height: 5px; border-radius: 50%; background: #334155; margin-right: 6px;"></div>
+            <span id="statName">ড্রাইভার সিলেক্ট নেই</span>
+        </div>
+        <div id="statTare">গাড়ি: 0 কেজি</div>
+    </div>
+
+    <div id="deleteModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title" style="color:#e11d48; font-size:20px; margin-bottom:10px;">সতর্কবার্তা!</div>
+            <div id="modalText" class="modal-text" style="font-size:15px; color:#475569;">আপনি কি নিশ্চিতভাবে এই ড্রাইভারকে মুছতে চান?</div>
+            <div class="modal-actions">
+                <button onclick="closeModal()" class="modal-btn" style="background:#f1f5f9; color:#475569;">না</button>
+                <button id="confirmDeleteBtn" class="modal-btn" style="background:#e11d48; color:#fff;">হ্যাঁ, মুছুন</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+</div>
+
+<script>
+    const DB_KEY = 'v11_stable_db';
+    const createId = () => Date.now() + Math.random().toString(36).substr(2, 9);
+
+    const initialDrivers = [
+        {name: "মহাবুর", weight: 1170}, {name: "ভোলা", weight: 550}, {name: "আলতাব", weight: 1110},
+        {name: "আবু", weight: 1250}, {name: "কলাম", weight: 1150}, {name: "আবুল", weight: 1110},
+        {name: "দুলাল", weight: 1250}, {name: "ইমারত", weight: 1120}, {name: "রসুল", weight: 1190},
+        {name: "এছার", weight: 390}, {name: "আমজেদ", weight: 380}, {name: "রিপন", weight: 1360},
+        {name: "কুরবান.", weight: 1060}, {name: "রকিবুল", weight: 1390}, {name: "আমজাদ", weight: 1180},
+        {name: "হাফেজ", weight: 1370}, {name: "সুজন", weight: 1140}, {name: "হুমায়ন", weight: 1070},
+        {name: "মাহতাব", weight: 1250}, {name: "রাজীব", weight: 1120}, {name: "দুলাল ২", weight: 1250},
+        {name: "আরিফ", weight: 1140}, {name: "মামুন", weight: 1080}, {name: "শাওন", weight: 1400},
+        {name: "জরিপ", weight: 1070}, {name: "আসিফ", weight: 820}, {name: "তালেব", weight: 490},
+        {name: "হাসমত", weight: 180}, {name: "মাহাবুল", weight: 350}, {name: "আরব আলী", weight: 510},
+        {name: "হুমায়ন ২", weight: 1080}, {name: "মাহতাব ২", weight: 1150}, {name: "শাহীন", weight: 1290},
+        {name: "মজিবুল", weight: 1030}, {name: "দুলাল ৩", weight: 1250}, {name: "আরিফ ২", weight: 1110},
+        {name: "ফেলু", weight: 190}, {name: "হাফেজ ২", weight: 1440}
+    ];
+
+    let drivers = JSON.parse(localStorage.getItem(DB_KEY));
+    if (!drivers || drivers.length === 0) {
+        drivers = initialDrivers.map(d => ({ ...d, id: createId() }));
+        localStorage.setItem(DB_KEY, JSON.stringify(drivers));
+    }
+
+    let selectedDriver = null;
+    let currentInput = "0";
+    let tapRecords = {};
+    let activeDeleteDriver = null;
+
+    const displayText = document.getElementById('displayText');
+    const expressionDisplay = document.getElementById('expression');
+    const netDisplay = document.getElementById('netKg');
+    const hiddenInput = document.getElementById('hiddenInput');
+
+    function save() { localStorage.setItem(DB_KEY, JSON.stringify(drivers)); }
+
+    function showView(v) {
+        document.getElementById('calcView').classList.toggle('active', v === 'calc');
+        document.getElementById('listView').classList.toggle('active', v === 'list');
+        document.getElementById('tabCalc').classList.toggle('active', v === 'calc');
+        document.getElementById('tabList').classList.toggle('active', v === 'list');
+    }
+
+    function renderDrivers(list = drivers) {
+        const container = document.getElementById('driverScroll');
+        container.innerHTML = "";
+        
+        list.forEach((d, index) => {
+            const card = document.createElement('div');
+            card.className = `driver-card ${selectedDriver && selectedDriver.id === d.id ? 'active' : ''}`;
+            card.onclick = () => handleInteraction(d);
+            card.innerHTML = `
+                <div class="name">${index + 1}. ${d.name}</div>
+                <div class="weight">${d.weight} কেজি</div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function handleInteraction(driver) {
+        const now = Date.now();
+        const id = driver.id;
+        const record = tapRecords[id] || { count: 0, last: 0 };
+
+        if (now - record.last > 800) record.count = 1;
+        else record.count++;
+        
+        record.last = now;
+        tapRecords[id] = record;
+
+        if (record.count >= 3 && record.count < 8) {
+            showToast(`মুছতে আর ${8 - record.count} বার ট্যাপ করুন`);
+        }
+
+        if (record.count === 8) {
+            record.count = 0;
+            activeDeleteDriver = driver;
+            openModal(driver);
+            return;
+        }
+
+        selectDriver(driver);
+    }
+
+    function selectDriver(d) {
+        selectedDriver = d;
+        document.getElementById('statName').innerText = d.name;
+        document.getElementById('statTare').innerText = `গাড়ি: ${d.weight} কেজি`;
+        document.getElementById('statusPulse').style.background = "#10b981";
+        updateUI();
+        renderDrivers();
+    }
+
+    function openModal(driver) {
+        document.getElementById('modalText').innerText = `\( {driver.name} ( \){driver.weight} কেজি)-কে কি তালিকা থেকে মুছে ফেলবেন?`;
+        document.getElementById('deleteModal').style.display = 'flex';
+        
+        document.getElementById('confirmDeleteBtn').onclick = () => {
+            if (activeDeleteDriver) {
+                drivers = drivers.filter(x => x.id !== activeDeleteDriver.id);
+                save();
+                if (selectedDriver && selectedDriver.id === activeDeleteDriver.id) {
+                    selectedDriver = null;
+                    document.getElementById('statName').innerText = "সিলেক্ট নেই";
+                    document.getElementById('statTare').innerText = "গাড়ি: 0 কেজি";
+                    document.getElementById('statusPulse').style.background = "#334155";
+                }
+                renderDrivers();
+                showToast("ড্রাইভার মুছে ফেলা হয়েছে");
+                activeDeleteDriver = null;
+            }
+            closeModal();
+            updateUI();
+        };
+    }
+
+    function closeModal() { document.getElementById('deleteModal').style.display = 'none'; }
+
+    function addNewDriver() {
+        const ni = document.getElementById('newName');
+        const wi = document.getElementById('newWeight');
+        const n = ni.value.trim();
+        const w = parseInt(wi.value);
+
+        if (n && !isNaN(w) && w > 0) {
+            drivers.push({ id: createId(), name: n, weight: w });
+            save();
+            ni.value = ""; wi.value = "";
+            renderDrivers();
+            showToast("নতুন ড্রাইভার যোগ হয়েছে");
+        } else showToast("সঠিক নাম ও ওজন দিন");
+    }
+
+    function addVal(v) {
+        if (currentInput === "0" && v !== ".") currentInput = v;
+        else currentInput += v;
+        updateUI();
+    }
+    function addOp(op) {
+        const last = currentInput.slice(-1);
+        if (['+', '-', '*', '/'].includes(last)) currentInput = currentInput.slice(0, -1) + op;
+        else currentInput += op;
+        updateUI();
+    }
+    function clearAll() {
+        currentInput = "0"; 
+        selectedDriver = null;
+        expressionDisplay.innerText = "";
+        document.getElementById('statName').innerText = "সিলেক্ট নেই";
+        document.getElementById('statTare').innerText = "গাড়ি: 0 কেজি";
+        document.getElementById('statusPulse').style.background = "#334155";
+        updateUI(); 
+        renderDrivers();
+        showToast("সব রিসেট করা হয়েছে");
+    }
+    function backspace() {
+        currentInput = currentInput.length > 1 ? currentInput.slice(0, -1) : "0";
+        updateUI();
+    }
+    function execute() {
+        try {
+            const result = Function('"use strict";return (' + currentInput + ')')();
+            expressionDisplay.innerText = currentInput + " =";
+            currentInput = result.toString();
+            updateUI();
+        } catch (e) { 
+            showToast("ভুল হিসাব"); 
+            currentInput = "0";
+            updateUI();
+        }
+    }
+    function updateUI() {
+        hiddenInput.value = currentInput;
+        displayText.innerText = currentInput;
+        calculateNet();
+    }
+    function calculateNet() {
+        let gross = 0;
+        try { gross = Function('"use strict";return (' + currentInput + ')')(); } 
+        catch (e) { gross = parseFloat(currentInput) || 0; }
+        const tare = selectedDriver ? selectedDriver.weight : 0;
+        const net = gross > tare ? gross - tare : 0;
+        netDisplay.innerText = net.toLocaleString('bn-BD');
+    }
+    function filterDrivers() {
+        const q = document.getElementById('search').value.toLowerCase();
+        const filtered = drivers.filter(d => d.name.toLowerCase().includes(q));
+        renderDrivers(filtered);
+    }
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg; t.style.opacity = 1;
+        setTimeout(() => t.style.opacity = 0, 2200);
+    }
+
+    // লুকানো ইনপুটে ফোকাস এলে বন্ধ করা
+    hiddenInput.addEventListener('focus', (e) => e.target.blur());
+
+    // অফলাইন সাপোর্ট ও স্ক্রিন অন রাখা
+    window.onload = () => { 
+        renderDrivers(); 
+        updateUI(); 
+
+        // PWA ইন্সটল প্রম্পট (অপশনাল)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:,').catch(() => {});
+        }
+    };
+</script>
+</body>
+</html>
